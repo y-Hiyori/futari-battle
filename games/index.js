@@ -1,0 +1,11 @@
+import othello from "./othello.js";
+import hockey from "./hockey.js";
+import shiritori from "./shiritori.js";
+import tank from "./tank.js";
+import flash from "./flash.js";
+import four from "./four.js";
+import land from "./land.js";
+import wall from "./wall.js";
+import tug from "./tug.js";
+import dots from "./dots.js";
+export const GAMES = [othello, hockey, shiritori, tank, flash, four, land, wall, tug, dots];
