@@ -18,10 +18,15 @@ const status = h("button", { class: "status", onclick: () => (conn === "open" ? 
 const enter = h("button", { class: "enter", onclick: () => showEnter() }, "コードで入る");
 const tally = h("div", { class: "tally" });
 const grid = h("div", {}, GROUPS.map(([name, list]) => h("section", {}, h("h2", { class: "group" }, name), h("div", { class: "cards" }, list.map((g) => h("button", { class: "card", onclick: () => { unlock(); choose(g); } }, h("span", { class: "icon" }, g.icon()), h("b", {}, g.name), h("small", {}, g.desc)))))));
-const soundBtn = h("button", { class: "sound", onclick: () => { unlock(); setMuted(!muted); soundBtn.textContent = muted ? "音を出す" : "音を消す"; } }, "音を消す");
+try { setMuted(localStorage.getItem("futari_sound") === "off"); } catch { /* 保存できなくても遊べる */ }
+const soundBtns = [];
+const showSound = () => soundBtns.forEach((b) => { b.textContent = muted ? "🔇 音 オフ" : "🔊 音 オン"; b.setAttribute("aria-pressed", String(!muted)); });
+/** 音のオン・オフ。メニューとゲーム中のどちらで切り替えても、両方に反映する */
+const soundButton = () => { const b = h("button", { class: "sound", "aria-label": "音", onclick: () => { unlock(); setMuted(!muted); try { localStorage.setItem("futari_sound", muted ? "off" : "on"); } catch { /* 同上 */ } showSound(); sfx.tap(); } }); soundBtns.push(b); showSound(); return b; };
+const menuSound = soundButton(), gameSound = soundButton();
 const home = h("main", { class: "home" },
-  h("header", { class: "hero" }, h("h1", {}, h("span", {}, "ふたり"), h("span", {}, "バトル")), h("p", {}, "スマホ2台で、いますぐ対戦"), status, enter, tally),
-  grid, h("footer", {}, soundBtn, h("p", {}, "ゲームのデータは、2台のスマホの間で直接やりとりします。")));
+  h("header", { class: "hero" }, menuSound, h("h1", {}, h("span", {}, "ふたり"), h("span", {}, "バトル")), h("p", {}, "スマホ2台で、いますぐ対戦"), status, enter, tally),
+  grid, h("footer", {}, h("p", {}, "ゲームのデータは、2台のスマホの間で直接やりとりします。")));
 const play = h("main", { class: "play", hidden: true });
 const layer = h("div", { class: "layer", hidden: true });
 const toastEl = h("div", { class: "toast", role: "status" });
@@ -95,7 +100,7 @@ function choose(g) {
   if (conn !== "open") return isHost ? showInvite(g) : showJoin();
   if (g.options) {
     const pick = Object.fromEntries(g.options.map((o) => [o.key, o.def]));
-    show(h("h2", {}, g.name), h("p", {}, g.howto), g.options.map((o) => h("fieldset", {}, h("legend", {}, o.label), o.values.map(([v, t]) => h("label", {}, h("input", { type: "radio", name: o.key, checked: v === o.def, onchange: () => (pick[o.key] = v) }), h("span", {}, t))))),
+    show(h("h2", {}, g.name), h("p", {}, g.howto), g.options.map((o) => h("fieldset", { class: o.cols ? "grid4" : null }, h("legend", {}, o.label), o.values.map(([v, t]) => h("label", {}, h("input", { type: "radio", name: o.key, checked: v === o.def, onchange: () => (pick[o.key] = v) }), h("span", {}, t))))),
       h("button", { class: "big", onclick: () => launch(g, pick) }, "はじめる"), h("button", { class: "quiet", onclick: hide }, "やめる"));
   } else show(h("h2", {}, g.name), h("p", {}, g.howto), h("button", { class: "big", onclick: () => launch(g) }, "はじめる"), h("button", { class: "quiet", onclick: hide }, "やめる"));
 }
@@ -105,21 +110,35 @@ function launch(g, opt = {}) {
   link.send(m); start(m);
 }
 function start(m) {
+  // 片方だけ古い画面のままだと、新しいゲームを知らないことがある
+  if (!GAMES.some((x) => x.id === m.id)) { link.send({ t: "menu" }); toast("ゲームが新しくなりました。2台とも画面を開き直してください"); return; }
   // 2人が同時に始めたときは、部屋を作った人の方に合わせる
   if (game && m.by === 1 && last?.by === 0 && performance.now() - last.at < 1500) return;
   game?.destroy?.(); game = null; hide(); round = m.r; last = { ...m, at: performance.now() }; again = [false, false];
   const g = GAMES.find((x) => x.id === m.id), root = h("section", { class: `stage g-${g.id}` });
-  const turnEl = h("div", { class: "turn" }), sc = [h("b", {}), h("b", {})];
+  const turnEl = h("div", { class: "turn" }), strip = h("div", { class: "strip", role: "status", hidden: true }), sc = [h("b", {}), h("b", {})];
   // 白黒の石で遊ぶゲームは、赤青の代わりに石の色で見分ける（先に打つ人が黒）
   const tint = g.stones ? ["#17203a", "#17203a"] : COLOR, stone = (p) => (g.stones ? h("i", { class: `stone ${p === m.first ? "black" : "white"}`, "aria-label": p === m.first ? "黒" : "白" }) : null);
   const side = (p, t) => h("div", { class: "who", style: `--c:${tint[p]}` }, h("span", {}, t), stone(p), sc[p]);
-  play.replaceChildren(h("div", { class: "bar" }, side(me, "あなた"), turnEl, side(1 - me, "あいて")), root, h("div", { class: "under" }, h("button", { onclick: () => show(h("h2", {}, g.name), h("p", {}, g.howto), h("button", { class: "big", onclick: hide }, "つづける"), h("button", { class: "quiet", onclick: () => { link.send({ t: "menu" }); leave(); } }, "やめてメニューに戻る")) }, "遊び方・やめる")));
+  play.replaceChildren(h("div", { class: "bar" }, side(me, "あなた"), turnEl, side(1 - me, "あいて")), strip, root, h("div", { class: "under" }, h("button", { onclick: () => show(h("h2", {}, g.name), h("p", {}, g.howto), h("button", { class: "big", onclick: hide }, "つづける"), h("button", { class: "quiet", onclick: () => { link.send({ t: "menu" }); leave(); } }, "やめてメニューに戻る")) }, "遊び方・やめる"), gameSound));
   home.hidden = true; play.hidden = false; scrollTo(0, 0);
   const r = round;
+  const band = (mine, text) => {
+    const kind = mine ? "mine" : mine === false ? "wait" : "", cls = `strip ${kind}`;
+    if (strip.className === cls && strip.dataset.text === text) return;
+    strip.className = cls; strip.dataset.text = text; strip.style.setProperty("--c", tint[me]);
+    strip.replaceChildren(h("span", {}, text), ...(kind === "wait" ? [h("span", { class: "dots3", "aria-hidden": "true" }, h("i"), h("i"), h("i"))] : []));
+  };
   const ctx = {
     root, me, first: m.first, opt: m.opt, rand: rng(m.seed), toast, link,
     send: (d) => link.send({ t: "g", r, d }), sendFast: (d) => link.sendFast({ t: "g", r, d }),
-    turn(p, text) { turnEl.textContent = text ?? (p === me ? "あなたの番" : "あいての番"); turnEl.className = `turn ${p === me ? "mine" : ""}`; turnEl.style.setProperty("--c", tint[p] ?? "#17203a"); },
+    /** 順番のあるゲームは、上に大きく帯を出す。p が -1 のときは、小さな文字だけ */
+    turn(p, text) {
+      if (game?.done) return; const own = p === me || p === 1 - me; turnEl.hidden = own; strip.hidden = !own;
+      if (own) band(p === me, text ?? (p === me ? `あなたの番です${g.stones ? (p === m.first ? "（黒）" : "（白）") : ""}` : "相手の番です。待っていてね")); else turnEl.textContent = text;
+    },
+    /** 2人が同時に選ぶゲーム用。true = 選ぶ番 / false = 相手待ち / null = 結果を見せている間 */
+    ask(mine, text) { if (game?.done) return; strip.hidden = false; band(mine, text ?? (mine ? "あなたが選ぶ番です" : "相手を待っています")); },
     score(a, b) { sc[0].textContent = a; sc[1].textContent = b; },
     end(w, detail) { if (r === round) { link.send({ t: "end", r, w, detail }); finish(w, detail); } },
   };
@@ -131,7 +150,7 @@ function start(m) {
 }
 function finish(w, detail, remote) {
   if (!game || game.done) return;
-  game.done = true; game.stop?.();
+  game.done = true; game.stop?.(); const bar = play.querySelector(".strip"); bar.className = "strip"; bar.textContent = "おしまい！";
   if (w === 0 || w === 1) { wins[w]++; refresh(); }
   const inst = game, r = round;
   setTimeout(() => {

@@ -16,7 +16,7 @@ export default {
   create({ root, me, first, rand, send, turn, score, end }) {
     const fuse = Array.from({ length: 9 }, () => 11 + rand() * 17), lost = [0, 0]; let r = -1, hold = first, t = 0, live = false, over = false, tick = 0, lock = false, timer = 0;
     const bomb = h("div", { class: "bomb" }, bombSvg()), ask = h("div", { class: "quiz" }), view = h("div", { class: "bombgame" }, bomb, ask); root.append(view);
-    const show = () => { score(`💥${lost[0]}`, `💥${lost[1]}`); if (over) return; turn(hold, hold === me ? "持ってる！" : "あいてが持ってる"); view.style.setProperty("--c", COLOR[hold]); };
+    const show = () => { score(`💥${lost[0]}`, `💥${lost[1]}`); if (over) return; turn(hold, hold === me ? "爆弾を持っています！ 答えて！" : "相手が爆弾を持っています"); view.style.setProperty("--c", COLOR[hold]); };
     function question() {
       lock = false; if (hold !== me) { ask.replaceChildren(h("p", { class: "big-t" }, "あいてが答えています…")); return; }
       const z = quiz(); ask.replaceChildren(z.sub ? h("small", {}, z.sub) : null ?? "", h("p", { class: "big-t", style: z.color ? `color:${z.color}` : "" }, z.q), h("div", { class: "choices" }, z.c.map((c) => h("button", { onclick: (e) => { if (!live || lock || hold !== me) return; if (c === z.a) { sfx.point(); send({ pass: r }); hold = 1 - me; show(); question(); } else { lock = true; sfx.bad(); e.currentTarget.classList.add("ng"); setTimeout(() => live && hold === me && question(), 900); } } }, c))));

@@ -17,7 +17,7 @@ export default {
     const start = START[Math.floor(rand() * START.length)], done = []; let cur = [], col = PAL[0], wid = 14, t = 0, iv = 0, dead = false, sent = 0; const who = (i) => (i % 2 ? 1 - first : first);
     function step() {
       clearInterval(iv); const i = done.length; if (i >= opt.n) { turn(-1, "答え合わせ"); score("", ""); end("none"); return; }
-      const mine = who(i) === me; cur = []; sent = 0; score("", ""); turn(who(i), mine ? "あなたが描く番" : "あいてが描く番"); const size = 720, cv = h("canvas", { class: "draw", width: size, height: size }), g = cv.getContext("2d"); paint(g, size, []);
+      const mine = who(i) === me; cur = []; sent = 0; score("", ""); turn(who(i), mine ? "あなたが描く番です" : "相手が描いています"); const size = 720, cv = h("canvas", { class: "draw", width: size, height: size }), g = cv.getContext("2d"); paint(g, size, []);
       const before = done[i - 1], clock = h("b", { class: "tm" }, opt.s && mine ? `${opt.s}` : ""), task = h("div", { class: "task" }, before ? h("div", { class: "prev" }, pic(before.s, "thumb", 240), h("small", {}, "前の絵")) : h("div", { class: "kana" }, start), h("p", {}, mine ? (before ? "この絵が何かを考えて、しりとりの続きを描いてください" : `「${start}」から始まるものを描いてください`) : before ? "あいてが続きを描いています。何の絵かな？" : `あいてが「${start}」から始まるものを描いています`), clock), count = h("div", { class: "cnt" }, `${i + 1}枚目／${opt.n}枚`);
       const re = () => paint(g, size, cur); root.replaceChildren(task, cv);
       if (mine) {
