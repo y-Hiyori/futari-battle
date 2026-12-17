@@ -1,7 +1,7 @@
 import { Link, randomCode } from "./net.js";
 import { drawQr } from "./qr.js";
 import { COLOR, h, muted, rng, setMuted, sfx, unlock } from "./ui.js";
-import { GAMES } from "./games/index.js";
+import { GAMES, GROUPS } from "./games/index.js";
 
 const app = document.getElementById("app");
 const joined = (location.hash.match(/^#([A-Z2-9]{6})$/) ?? [])[1];
@@ -17,7 +17,7 @@ let conn = "", game = null, round = 0, last = null, again = [false, false], wake
 const status = h("button", { class: "status", onclick: () => (conn === "open" ? null : isHost ? showInvite() : link.retry()) });
 const enter = h("button", { class: "enter", onclick: () => showEnter() }, "コードで入る");
 const tally = h("div", { class: "tally" });
-const grid = h("div", { class: "cards" }, GAMES.map((g) => h("button", { class: "card", onclick: () => { unlock(); choose(g); } }, h("span", { class: "icon" }, g.icon()), h("b", {}, g.name), h("small", {}, g.desc))));
+const grid = h("div", {}, GROUPS.map(([name, list]) => h("section", {}, h("h2", { class: "group" }, name), h("div", { class: "cards" }, list.map((g) => h("button", { class: "card", onclick: () => { unlock(); choose(g); } }, h("span", { class: "icon" }, g.icon()), h("b", {}, g.name), h("small", {}, g.desc)))))));
 const soundBtn = h("button", { class: "sound", onclick: () => { unlock(); setMuted(!muted); soundBtn.textContent = muted ? "音を出す" : "音を消す"; } }, "音を消す");
 const home = h("main", { class: "home" },
   h("header", { class: "hero" }, h("h1", {}, h("span", {}, "ふたり"), h("span", {}, "バトル")), h("p", {}, "スマホ2台で、いますぐ対戦"), status, enter, tally),

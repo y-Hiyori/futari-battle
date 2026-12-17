@@ -3,7 +3,7 @@ export const SOFT = ["#ffd9d6", "#d5e3ff"];
 export const INK = "#17203a";
 
 export function h(tag, props = {}, ...kids) {
-  const svg = /^(svg|g|path|rect|circle|line|text|polygon)$/.test(tag);
+  const svg = /^(svg|g|path|rect|circle|ellipse|line|text|polygon)$/.test(tag);
   const e = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
   for (const [k, v] of Object.entries(props ?? {})) {
     if (v == null || v === false) continue;
@@ -34,6 +34,7 @@ export const sfx = {
   tap: () => tone(520, 0.07), put: () => tone(330, 0.1, "triangle", 0.22, 180), beep: () => tone(660, 0.14, "square", 0.06), go: () => tone(990, 0.3, "square", 0.08),
   hit: () => tone(240, 0.07, "square", 0.1, 120), wall: () => tone(420, 0.04, "sine", 0.08), bad: () => tone(200, 0.25, "sawtooth", 0.08, 90), point: () => { tone(660, 0.1); tone(990, 0.18, "triangle", 0.16, 990, 0.09); },
   boom: () => { tone(130, 0.4, "sawtooth", 0.2, 35); tone(70, 0.5, "square", 0.12, 30); }, shot: () => tone(500, 0.18, "square", 0.08, 120),
+  tick: () => tone(1100, 0.03, "square", 0.05), note: (i) => tone([262, 330, 392, 523][i], 0.28, "triangle", 0.2), puff: (n) => tone(180 + n * 22, 0.16, "sine", 0.2, 260 + n * 26),
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, "triangle", 0.18, f, i * 0.11)), lose: () => [440, 370, 294].forEach((f, i) => tone(f, 0.25, "triangle", 0.14, f, i * 0.16)),
 };
 /** canvas を、表示サイズにぴったり合わせる */
